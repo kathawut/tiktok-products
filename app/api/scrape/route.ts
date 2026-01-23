@@ -1,43 +1,45 @@
 import { NextResponse } from 'next/server';
 import { supabase } from '@/lib/supabase';
 
-import OpenAI from 'openai';
+import { GoogleGenerativeAI } from '@google/generative-ai';
 
-const openai = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-});
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || '');
+const model = genAI.getGenerativeModel({ model: "gemini-2.5-pro" });
 
 async function analyzeProduct(item: any) {
     const content = (item.markdown || item.title || '').substring(0, 1000); // Limit context
 
     try {
-        const completion = await openai.chat.completions.create({
-            messages: [
-                {
-                    role: "system",
-                    content: "You are an expert TikTok e-commerce analyst. Analyze the provided webpage content to identify the main product, estimated popularity (views), and affiliate potential. Return JSON: { productName, viewCount (number, default 0), score (1-10), reason }."
-                },
-                {
-                    role: "user",
-                    content: `Analyze this content:\n\n${content}`
-                }
-            ],
-            model: "gpt-4o",
-            response_format: { type: "json_object" },
-        });
+        const prompt = `You are an expert TikTok e-commerce analyst. Analyze the provided webpage content to identify the main product, estimated popularity (views), and affiliate potential in Thailand.
+        
+        Content: ${content}
+        
+        CRITICAL INSTRUCTIONS:
+        1. Identify the MAIN physical product being sold or showcased. If it's just a funny video with no clear product, return score 0.
+        2. "viewCount": Estimate views based on any numbers in the text (e.g. "1.5M views"). If unknown, use 0.
+        3. "score": 1-10 based on "Viral Potential" and "Commercial Intent". High score = clear product + high engagement.
+        4. "reason": Explain WHY it is a winner. Mention the "Target Audience" and "Selling Point" in Thai.
+        
+        Return ONLY valid JSON with no markdown formatting: { "productName": "string", "viewCount": number, "score": number, "reason": "string" }`;
 
-        const result = JSON.parse(completion.choices[0].message.content || '{}');
+        const result = await model.generateContent(prompt);
+        const responseText = result.response.text();
+
+        // Clean markdown code blocks if present (Gemini sometimes adds them despite instructions)
+        const jsonStr = responseText.replace(/```json/g, '').replace(/```/g, '').trim();
+        const data = JSON.parse(jsonStr);
+
         return {
-            product_name: result.productName || item.title || 'Unknown Product',
-            view_count: result.viewCount || 0,
-            affiliate_potential_score: result.score || 5,
-            description: result.reason // We might need to add this column later if we want to save it
+            product_name: data.productName || item.title || 'ไม่มีชื่อ',
+            view_count: data.viewCount || 0,
+            affiliate_potential_score: data.score || 5,
+            description: data.reason
         };
     } catch (e) {
-        console.error("OpenAI Analysis Failed:", e);
+        console.error("Gemini Analysis Failed:", e);
         // Fallback
         return {
-            product_name: item.title || 'Unknown Product',
+            product_name: item.title || 'ไม่มีชื่อ',
             view_count: 0,
             affiliate_potential_score: 5
         };
@@ -51,7 +53,15 @@ export async function POST(request: Request) {
     }
 
     try {
-        const { query = 'tiktok popular products thailand' } = await request.json();
+        let { query } = await request.json();
+
+        // Optimize query if it's the default or generic
+        if (!query || query === 'tiktok popular products thailand') {
+            query = 'site:tiktok.com "tiktok made me buy it" thailand';
+        } else if (!query.includes('site:tiktok.com')) {
+            // Append site search to user query for better results
+            query = `site:tiktok.com ${query}`;
+        }
         const today = new Date().toISOString().split('T')[0];
 
         // 1. Check if we already scraped today for this query
@@ -87,10 +97,10 @@ export async function POST(request: Request) {
             body: JSON.stringify({
                 query: query,
                 searchOptions: {
-                    limit: 5 // Get top 5 results
+                    limit: 10 // Increased limit for better discovery
                 },
-                pageOptions: {
-                    fetchPageContent: true // Get content to analyze
+                scrapeOptions: {
+                    formats: ['markdown'] // Request clean markdown
                 }
             })
         });
@@ -104,7 +114,7 @@ export async function POST(request: Request) {
         const data = await response.json();
 
         if (!data.data || !Array.isArray(data.data)) {
-            return NextResponse.json({ message: 'No results found', data: [] });
+            return NextResponse.json({ message: 'ไม่พบผลลัพธ์', data: [] });
         }
 
         const trends = [];

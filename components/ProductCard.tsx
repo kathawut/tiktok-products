@@ -25,12 +25,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
         <div className="glass-panel p-6 rounded-xl transition-all duration-300 hover:scale-[1.02] hover:shadow-[0_0_30px_rgba(254,44,85,0.2)] group">
             <div className="flex justify-between items-start mb-4">
                 <div className={`px-3 py-1 rounded-full text-xs font-semibold border ${scoreColor} flex items-center gap-1`}>
-                    <Star size={12} /> Score: {affiliate_potential_score}/10
+                    <Star size={12} /> คะแนน: {affiliate_potential_score}/10
                 </div>
                 <a
                     href={video_url}
                     target="_blank"
                     rel="noopener noreferrer"
+                    title="วิดีโอ TikTok"
                     className="text-gray-400 hover:text-[var(--primary)] transition-colors"
                 >
                     <ExternalLink size={18} />
@@ -44,13 +45,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({ product }) => {
             <div className="flex items-center gap-4 text-sm text-gray-300">
                 <div className="flex items-center gap-1.5">
                     <Eye size={16} className="text-[var(--secondary)]" />
-                    <span>{new Intl.NumberFormat('en-US', { notation: "compact", maximumFractionDigits: 1 }).format(view_count)} views</span>
+                    <span>{new Intl.NumberFormat('en-US', { notation: "compact", maximumFractionDigits: 1 }).format(view_count)} รับชม</span>
                 </div>
             </div>
 
             <div className="mt-4 pt-4 border-t border-[rgba(255,255,255,0.1)]">
                 <div className="flex justify-between items-center mb-2">
-                    <span className="text-xs text-gray-500 uppercase tracking-wider">Potential</span>
+                    <span className="text-xs text-gray-500 uppercase tracking-wider">โอกาสทำเงิน</span>
                     <TrendingUp size={16} className={affiliate_potential_score >= 7 ? "text-green-400" : "text-gray-500"} />
                 </div>
                 {product.analysis_reason && (

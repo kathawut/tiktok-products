@@ -9,8 +9,8 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: "TikTok Trends | Affiliate Products",
-  description: "Discover trending TikTok products for affiliate marketing in Thailand.",
+  title: "นักล่าเทรนด์ TikTok",
+  description: "วิเคราะห์สินค้าขายดีโดยใช้ Firecrawl AI",
 };
 
 export default function RootLayout({

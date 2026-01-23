@@ -24,7 +24,7 @@ async function runMigration() {
         await client.connect();
         console.log('Connected.');
 
-        const sqlPath = path.join(__dirname, 'update_schema.sql');
+        const sqlPath = path.join(__dirname, 'phase2_schema.sql');
         const sql = fs.readFileSync(sqlPath, 'utf8');
 
         console.log('Running migration from:', sqlPath);
